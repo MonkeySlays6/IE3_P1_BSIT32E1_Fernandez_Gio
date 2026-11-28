@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Students - School Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
@@ -42,10 +43,20 @@
         <a href="courses.html">Courses</a>
         <a href="enrolment.html">Enrolment</a>
     </nav>
+    <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1080;">
+        <div id="studentNotice" class="toast show align-items-center text-bg-info border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="false">
+            <div class="d-flex">
+                <div class="toast-body">
+                    New students can only be created in Enrollment. Only View, Update, and Delete are available on this page.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
     <main>
         <div class="container">
-            <div class="form-section">
-                <h2 id="formTitle">Add Student</h2>
+            <div id="studentFormSection" class="form-section" hidden>
+                <h2 id="formTitle">Update Student</h2>
                 <input type="hidden" id="studentId">
                 <div class="form-row">
                     <input type="text" id="studentName" placeholder="Student Name" required>
@@ -60,7 +71,7 @@
                     <input type="number" id="courseId" placeholder="Course ID" min="1">
                 </div>
                 <div class="form-row">
-                    <button onclick="saveStudent()">Save Student</button>
+                    <button onclick="saveStudent()">Update Student</button>
                     <button onclick="resetForm()" style="background:#95a5a6;">Cancel</button>
                 </div>
             </div>
@@ -75,7 +86,7 @@
     </main>
     <footer>School Management System &copy; 2026</footer>
 
-    <!-- Self-contained; hard-wired CRUD. NOTE (order): Student is first; Enrolment last. -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // API base URL — hardcoded; app must run on port 8000 (see launchSettings + instructions). NOT relative.
         const STUDENTS_API_BASE = 'http://localhost:8000/api/students';
@@ -120,14 +131,16 @@
             const courseIdRaw = document.getElementById('courseId').value;
             const courseId = courseIdRaw === '' ? 0 : parseInt(courseIdRaw, 10);
 
+            if (!id) { alert('New students can only be created in Enrollment.'); return; }
             if (!name || !email) { alert('Student Name and Student Email are required.'); return; }
             if (!isValidEmail(email)) { alert('Please enter a valid Student Email address.'); return; }
 
             try {
-                const method = id ? 'PUT' : 'POST';
-                const url = id ? `${STUDENTS_API_BASE}/${id}` : STUDENTS_API_BASE;
-                const body = id ? { id: parseInt(id, 10), name, email, gender, courseId } : { name, email, gender, courseId };
-                const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                const res = await fetch(`${STUDENTS_API_BASE}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: parseInt(id, 10), name, email, gender, courseId })
+                });
                 if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `Error ${res.status}`); }
                 resetForm();
                 loadStudents();
@@ -142,7 +155,8 @@
             document.getElementById('studentEmail').value = s.email ?? '';
             document.getElementById('studentGender').value = s.gender ?? 'Male';
             document.getElementById('courseId').value = s.courseId ?? '';
-            document.getElementById('formTitle').textContent = 'Edit Student';
+            document.getElementById('studentFormSection').hidden = false;
+            document.getElementById('formTitle').textContent = 'Update Student';
         }
 
         async function deleteStudent(id) {
@@ -160,10 +174,14 @@
             document.getElementById('studentEmail').value = '';
             document.getElementById('studentGender').value = 'Male';
             document.getElementById('courseId').value = '';
-            document.getElementById('formTitle').textContent = 'Add Student';
+            document.getElementById('studentFormSection').hidden = true;
+            document.getElementById('formTitle').textContent = 'Update Student';
         }
 
-        loadStudents();
+        window.addEventListener('DOMContentLoaded', () => {
+            bootstrap.Toast.getOrCreateInstance(document.getElementById('studentNotice')).show();
+            loadStudents();
+        });
     </script>
 </body>
 </html>
